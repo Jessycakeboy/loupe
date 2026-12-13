@@ -1,0 +1,20 @@
+name: Build IPA
+on: workflow_dispatch
+jobs:
+  build:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          cp code/Config/Signing.local.xcconfig.example code/Config/Signing.local.xcconfig
+          xcodebuild -project code/Loupe.xcodeproj -scheme Loupe -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/*.app Payload/
+          codesign --force --deep -s - Payload/*.app
+          zip -qry Loupe.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Loupe-ipa
+          path: Loupe.ipa
